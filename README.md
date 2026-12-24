@@ -76,11 +76,13 @@ hugo server --source hugo
 
 N’ouvrez pas directement `dist/index.html` : les modules JavaScript et les données de recherche nécessitent un serveur HTTP.
 
-Pour regénérer le site statique dans un dossier explicite :
+Le site est toujours généré dans `dist/`. Vous pouvez aussi indiquer ce dossier explicitement, comme le fait GitHub Actions :
 
 ```bash
 node scripts/build-site.mjs dist
 ```
+
+Le script refuse les autres destinations et les liens symboliques à la place de `dist/` avant de nettoyer les fichiers générés.
 
 Prérequis locaux :
 

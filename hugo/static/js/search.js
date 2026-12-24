@@ -60,13 +60,22 @@ const renderRecipe = (recipe, index, asOption = false) => {
   `;
 };
 
-const scoreRecipe = (recipe, query) => {
-  const normalizedQuery = query.toLowerCase();
-  const title = (recipe.title ?? "").toLowerCase();
-  const ingredients = (recipe.search?.ingredientsText ?? "").toLowerCase();
-  const summary = (recipe.description ?? recipe.summary ?? "").toLowerCase();
-  const body = (recipe.search?.bodyText ?? "").toLowerCase();
+const normalizeSearchText = (text = "") => text
+  .toLowerCase()
+  .normalize("NFD")
+  .replace(/\p{Diacritic}/gu, "")
+  .replaceAll("œ", "oe")
+  .replaceAll("æ", "ae");
 
+const indexRecipe = (recipe) => ({
+  recipe,
+  title: normalizeSearchText(recipe.title),
+  ingredients: normalizeSearchText(recipe.search?.ingredientsText),
+  summary: normalizeSearchText(recipe.description ?? recipe.summary),
+  body: normalizeSearchText(recipe.search?.bodyText),
+});
+
+const scoreRecipe = ({ title, ingredients, summary, body }, normalizedQuery) => {
   let score = 0;
   if (title.startsWith(normalizedQuery)) {
     score += 120;
@@ -86,11 +95,15 @@ const scoreRecipe = (recipe, query) => {
   return score;
 };
 
-const findMatches = (recipes, query) => recipes
-  .map((recipe) => ({ recipe, score: scoreRecipe(recipe, query) }))
-  .filter((entry) => entry.score > 0)
-  .sort((left, right) => right.score - left.score || left.recipe.title.localeCompare(right.recipe.title, "fr", { sensitivity: "base" }))
-  .map((entry) => entry.recipe);
+const findMatches = (recipes, query) => {
+  const normalizedQuery = normalizeSearchText(query);
+  if (!normalizedQuery) return [];
+  return recipes
+    .map((entry) => ({ recipe: entry.recipe, score: scoreRecipe(entry, normalizedQuery) }))
+    .filter((entry) => entry.score > 0)
+    .sort((left, right) => right.score - left.score || left.recipe.title.localeCompare(right.recipe.title, "fr", { sensitivity: "base" }))
+    .map((entry) => entry.recipe);
+};
 
 const loadRecipes = () => {
   recipesPromise ??= fetch(searchIndexUrl)
@@ -100,7 +113,7 @@ const loadRecipes = () => {
       }
       return response.json();
     })
-    .then((payload) => payload.recipes ?? []);
+    .then((payload) => (payload.recipes ?? []).map(indexRecipe));
 
   return recipesPromise;
 };

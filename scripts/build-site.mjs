@@ -5,15 +5,27 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const rootDir = new URL("../", import.meta.url);
+const outputDir = new URL("dist", rootDir);
 const recipesDir = new URL("../recipes/", import.meta.url);
 const hugoDir = new URL("../hugo/", import.meta.url);
 const generatedDataDir = new URL("../hugo/data/recipes/", import.meta.url);
 const generatedContentDir = new URL("../hugo/content/generated-recipes/", import.meta.url);
 const generatedStaticSearchIndex = new URL("../hugo/static/search.json", import.meta.url);
 
-function resolveOutputDir() {
-  const outputArg = process.argv[2] ?? "dist";
-  return new URL(`../${outputArg.replace(/\/+$/, "")}/`, import.meta.url);
+async function validateOutputDir(args) {
+  if (args.length > 1 || (args.length === 1 && !["dist", "dist/"].includes(args[0]))) {
+    throw new Error("The only supported output directory is dist/.");
+  }
+
+  // A trailing slash would make lstat follow a directory symlink.
+  try {
+    const stats = await fs.lstat(outputDir);
+    if (!stats.isDirectory()) {
+      throw new Error("dist must be a directory, not a file or symbolic link.");
+    }
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
 }
 
 function slugify(value) {
@@ -68,8 +80,9 @@ function formatScalarValue(value) {
     return value;
   }
 
-  if (value.type === "regular") {
-    return formatScalarValue(value.value);
+  if (value.type === "range") {
+    const { start, end } = value.value;
+    return [start, end].map(formatScalarValue).join("–");
   }
 
   if (value.type === "fraction") {
@@ -95,7 +108,7 @@ function formatQuantity(quantity) {
   }
 
   const value = formatScalarValue(quantity.value);
-  const unit = quantity.unit ?? "";
+  const unit = quantity.value?.type === "range" && quantity.unit === "minute" ? "minutes" : quantity.unit;
   return [value, unit].filter(Boolean).join(" ").trim();
 }
 
@@ -167,10 +180,20 @@ function buildStepPart(item, context, inlineQuantity = false) {
   return { type: "text", value: renderItem(item, context) };
 }
 
+const decimal = /\d+(?:[.,]\d+)?/.source;
+const range = String.raw`${decimal}(?:\s*[-–]\s*|\s+à\s+)${decimal}`;
+const amount = String.raw`(?:${range}|${decimal}(?:(?:\s+\d+)?\s*\/\s*\d+)?)`;
+const units = /kg|mg|g|ml|cl|dl|l|càs|càc|cás/.source;
+const ingredientUnits = /cuillères?|verres?|pots?|bottes?|bouquets?|blocs?|feuilles?|gousses?|sachets?|tranches?|boîtes?|pincées?/.source;
+const quantities = new RegExp(String.raw`\b(?:${amount}\s*(?:${units})|${range}\s+(?:${ingredientUnits}))\b`, "gi");
+const beforeIngredient = new RegExp(
+  String.raw`(?<!\d)(${amount})(\s*(?:(?:${units}|${ingredientUnits})\b\s*)?(?:(?:de|d['’])\s*)?)$`,
+  "i",
+);
+
 function buildTextParts(value) {
   const parts = [];
   let start = 0;
-  const quantities = /\b\d+(?:[.,]\d+)?(?:\s+\d+\s*\/\s*\d+|\s*\/\s*\d+)?\s*(?:kg|mg|g|ml|cl|dl|l|càs|càc|cás)\b/gi;
 
   for (const match of value.matchAll(quantities)) {
     const end = match.index + match[0].length;
@@ -193,10 +216,12 @@ function buildStepParts(items, context) {
 
   for (const [index, item] of items.entries()) {
     if (item.type === "text" && items[index + 1]?.type === "ingredient") {
-      const match = item.value.match(/(?<!\d)(\d+(?:[.,]\d+)?(?:\s+\d+\s*\/\s*\d+|\s*\/\s*\d+)?(?:(?:\s*[-–]\s*|\s+à\s+)\d+(?:[.,]\d+)?)?)(\s*(?:(?:g|kg|mg|ml|cl|dl|l|càs|càc|cás|cuillères?|verres?|pots?|bottes?|bouquets?|blocs?|feuilles?|gousses?|sachets?|tranches?|boîtes?|pincées?)\b\s*)?(?:(?:de|d['’])\s*)?)$/i);
+      const match = item.value.match(beforeIngredient);
       if (match) {
+        const afterIngredient = items[index + 2];
+        const perPerson = afterIngredient?.type === "text" && /^[^,.;:]*\bpar personne\b/i.test(afterIngredient.value);
         parts.push(...buildTextParts(item.value.slice(0, match.index)));
-        parts.push({ type: "quantity", quantityText: match[1] });
+        parts.push(perPerson ? { type: "text", value: match[1] } : { type: "quantity", quantityText: match[1] });
         parts.push({ type: "text", value: match[2] });
         inlineQuantity = true;
         continue;
@@ -266,8 +291,7 @@ function recipeCardData(recipe) {
 }
 
 async function main() {
-  const outputDir = resolveOutputDir();
-
+  await validateOutputDir(process.argv.slice(2));
   await resetGeneratedInputs();
 
   const entries = await fs.readdir(recipesDir, { withFileTypes: true });
@@ -309,7 +333,7 @@ async function main() {
       summary,
       description,
       ingredientsText: ingredientNames.join(" "),
-      bodyText: source,
+      bodyText: allSteps.map((step) => step.text).join("\n"),
     };
 
     const recipe = {
@@ -374,7 +398,7 @@ async function main() {
 
   await fs.rm(outputDir, { recursive: true, force: true });
   await runCommand("hugo", ["--source", fileURLToPath(hugoDir), "--destination", fileURLToPath(outputDir), "--cleanDestinationDir"]);
-  await fs.writeFile(new URL("./.nojekyll", outputDir), "", "utf8");
+  await fs.writeFile(new URL("dist/.nojekyll", rootDir), "", "utf8");
 }
 
 main().catch((error) => {

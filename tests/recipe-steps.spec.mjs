@@ -1,5 +1,41 @@
 import { expect, test } from "@playwright/test";
 
+test("timer ranges remain fixed when portions change", async ({ page }) => {
+  await page.goto("/recipes/cake-moelleux-d-automne-aux-amandes-et-au-potimarron/");
+  const step = page.locator("[data-step-card]").filter({ hasText: "Enfourner" });
+  await expect(step.locator(".step-copy")).toContainText("35–40 minutes");
+  await expect(step.locator(".step-timer-chip")).toHaveText("35–40 minutes");
+
+  await page.getByRole("spinbutton", { name: "Portions" }).fill("5");
+  await expect(page.locator("#ingredients li").first()).toContainText("60 g");
+  await expect(step.locator(".step-copy")).toContainText("35–40 minutes");
+  await expect(step.locator(".step-timer-chip")).toHaveText("35–40 minutes");
+  await expect(page.locator("#preparation")).toContainText("180°C");
+});
+
+test("both ends of ranges in plain step text scale together", async ({ page }) => {
+  await page.goto("/recipes/tian-de-pommes-de-terre-et-de-courgettes-au-thym/");
+  const portions = page.getByRole("spinbutton", { name: "Portions" });
+  const steps = page.locator("#preparation");
+  await portions.fill("2");
+  await expect(steps).toContainText("0,5 à 1 gousses");
+  await expect(steps).toContainText("1,5 à 2 càs");
+  await portions.fill("4");
+  await expect(steps).toContainText("3 à 4 càs");
+
+  await page.goto("/recipes/feuilletes-a-la-confiture-d-oignons-au-chevre-au-au-thym/");
+  await portions.fill("8");
+  await expect(steps).toContainText("90-100g");
+});
+
+test("per-person instructions stay fixed when the ingredient list scales", async ({ page }) => {
+  await page.goto("/recipes/piadina-facon-tarte-aux-tomates/");
+  await page.getByRole("spinbutton", { name: "Portions" }).fill("2");
+  await expect(page.locator("#ingredients")).toContainText("boule de mozzarella (1)");
+  await expect(page.locator("#preparation")).toContainText("1/2 boule de mozzarella déchirée par personne");
+  await expect(page.locator("#preparation")).toContainText("2 tranches de jambon cru (prosciutto) par personne");
+});
+
 test("recipe steps support keyboard navigation after activation", async ({ page }) => {
   await page.goto("/");
   await page.locator("[data-recipe-card] a").first().click();
