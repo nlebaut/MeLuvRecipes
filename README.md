@@ -16,12 +16,20 @@ prep_time_text: "10 min"
 cook_time: "10 min"
 cook_time_text: "10 min"
 ---
-{}
+Éplucher les @asperges{420%g} et les cuire ~{5%minutes} dans de l’eau bouillante salée.
 
-~{5%minutes}
+Faire revenir les asperges égouttées dans du @beurre{30%g}. Poêler les @dos de saumon{4} dans de l’@huile d’olive{2%càs}.
+
+Servir le saumon avec les asperges, du @persil{} et des tranches de @citron{}.
 ```
 
-Attention à ne pas mettre d'accent dans le nom du fichier. 
+Attention à ne pas mettre d'accent dans le nom du fichier.
+
+### Ingrédients et portions
+
+- Marquer chaque ingrédient avec `@` pour qu’il apparaisse dans la liste à cocher. Séparer la quantité de l’unité par `%`, par exemple `@farine{250%g}` ou `@huile d'olive{3-4%càs}`.
+- Si la quantité est inconnue, écrire `@pommes de terre{}`. Ne pas laisser `{}` seul sur une ligne. Intégrer chaque minuteur à l’étape correspondante.
+- Indiquer le nombre de portions dans `servings` pour activer le calcul des quantités. Le champ `servings_text` sert à l’affichage. Si seule une fourchette est connue, conserver par exemple `servings_text: "4 à 6 parts"` sans choisir arbitrairement une valeur pour `servings`.
 
 ### Durée totale
 
