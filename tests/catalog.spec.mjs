@@ -199,6 +199,13 @@ for (const width of [375, 1280]) {
     await previous.press("Enter");
     await expect(previous).toBeFocused();
     await expect(previous).toBeInViewport({ ratio: 1 });
+
+    // Simulate a title wrapping onto extra lines after the initial layout.
+    await page.locator("[data-recipe-card]:visible h3").last().evaluate((title) => {
+      title.append(document.createElement("br"), "Une ligne supplémentaire");
+    });
+    await expect(previous).toBeInViewport({ ratio: 1 });
+    await expect(previous).toBeFocused();
     expect(await pagination.evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true);
   });
 }

@@ -58,6 +58,13 @@ if (page) {
   });
   pageNumber.append(...pageButtons);
 
+  // The list can grow again after pagination when recipe titles rewrap.
+  const catalogResize = new ResizeObserver(() => {
+    const focused = pagination.querySelector(":focus-visible");
+    focused?.scrollIntoView({ block: "nearest", behavior: "instant" });
+  });
+  catalogResize.observe(page);
+
   const applyFilter = ({ replace = false } = {}) => {
     const visibleCards = cards.filter((card) => {
       return (!activeLetter || firstLetter(card.dataset.title || "") === activeLetter)
@@ -95,9 +102,6 @@ if (page) {
     if (focused && (pagination.hidden || focused.disabled || focused.hidden)) {
       const target = pagination.hidden ? durationFilter : pageButtons[currentPage - 1];
       target.focus();
-    } else if (focused?.matches(":focus-visible")) {
-      // A taller list can push the focused control below the viewport.
-      focused.scrollIntoView({ block: "nearest", behavior: "instant" });
     }
     updateUrl(replace);
   };
