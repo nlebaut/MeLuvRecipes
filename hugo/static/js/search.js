@@ -12,12 +12,15 @@ const escapeHtml = (value) => String(value)
   .replaceAll(">", "&gt;")
   .replaceAll("\"", "&quot;");
 
-const metaLine = (recipe) => {
+const metaLine = ({ metadata = {} }) => {
+  const prep = metadata.prepTimeText || metadata.prepTime;
+  const cook = metadata.cookTimeText || metadata.cookTime;
+  const total = metadata.timeText || metadata.time;
   const parts = [
-    recipe.metadata?.servingsText || recipe.metadata?.servings,
-    recipe.metadata?.prepTimeText ? `Prep ${recipe.metadata.prepTimeText}` : null,
-    recipe.metadata?.cookTimeText ? `Cuisson ${recipe.metadata.cookTimeText}` : null,
-    recipe.metadata?.timeText ? `Total ${recipe.metadata.timeText}` : null,
+    metadata.servingsText || metadata.servings,
+    prep && `Prep ${prep}`,
+    cook && `Cuisson ${cook}`,
+    total && `Total ${total}`,
   ].filter(Boolean);
 
   return parts.join(" • ");
@@ -95,10 +98,11 @@ const scoreRecipe = ({ title, ingredients, summary, body }, normalizedQuery) => 
   return score;
 };
 
-const findMatches = (recipes, query) => {
+const findMatches = (recipes, query, duration) => {
   const normalizedQuery = normalizeSearchText(query);
   if (!normalizedQuery) return [];
   return recipes
+    .filter(({ recipe }) => matchesDuration(recipe.metadata, duration))
     .map((entry) => ({ recipe: entry.recipe, score: scoreRecipe(entry, normalizedQuery) }))
     .filter((entry) => entry.score > 0)
     .sort((left, right) => right.score - left.score || left.recipe.title.localeCompare(right.recipe.title, "fr", { sensitivity: "base" }))
@@ -191,7 +195,7 @@ if (root) {
       return;
     }
 
-    renderResults(findMatches(recipes, query).filter((recipe) => matchesDuration(recipe.metadata?.prepTime, recipe.metadata?.cookTime, duration)), query);
+    renderResults(findMatches(recipes, query, duration), query);
   };
 
   const loadSearchIndex = () => {
@@ -281,7 +285,7 @@ if (searchPage) {
 
     loadRecipes()
       .then((recipes) => {
-        const matches = findMatches(recipes, query).filter((recipe) => matchesDuration(recipe.metadata?.prepTime, recipe.metadata?.cookTime, duration));
+        const matches = findMatches(recipes, query, duration);
         status.textContent = `${matches.length} recette${matches.length > 1 ? "s" : ""} trouvée${matches.length > 1 ? "s" : ""} pour « ${query} »`;
         results.innerHTML = matches.length > 0
           ? matches.map((recipe, index) => renderRecipe(recipe, index)).join("")

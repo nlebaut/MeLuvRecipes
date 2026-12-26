@@ -26,7 +26,7 @@ if (page) {
   const applyFilter = () => {
     const visibleCards = cards.filter((card) => {
       return (!activeLetter || firstLetter(card.dataset.title || "") === activeLetter)
-        && matchesDuration(card.dataset.prepTime, card.dataset.cookTime, durationFilter.value);
+        && matchesDuration(card.dataset, durationFilter.value);
     });
 
     const pageCount = Math.ceil(visibleCards.length / pageSize);

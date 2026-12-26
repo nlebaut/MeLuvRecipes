@@ -23,6 +23,12 @@ cook_time_text: "10 min"
 
 Attention à ne pas mettre d'accent dans le nom du fichier. 
 
+### Durée totale
+
+Le catalogue et la recherche additionnent `prep_time` et `cook_time`. Utilisez par exemple `"15 min"`, `"1 h"` ou `"1 h 30 min"`. Pour une recette sans cuisson, indiquez `cook_time: "0 min"`. Si la durée reste inconnue, la recette apparaît uniquement dans « Toutes durées ».
+
+Pour inclure un temps de repos obligatoire ou tenir compte d'étapes simultanées, indiquez la durée totale dans `time`. Elle remplace la somme des deux durées. Par exemple, pour 15 minutes de préparation et une heure de marinade, indiquez `time: "1 h 15 min"`. Les champs en `_text` servent uniquement à l'affichage.
+
 ## Ajouter une nouvelle recette
 
 1. Ouvrir Git Bash depuis le répertoire cooklang

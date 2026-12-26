@@ -76,6 +76,7 @@ test("the catalog combines duration, letter, and pagination filters", async ({ p
       // Keep filter expectations independent of recipe additions and edits.
       document.querySelectorAll("[data-recipe-card]").forEach((card, index) => {
         card.dataset.title = index < 4 ? "A test recipe" : "B test recipe";
+        delete card.dataset.time;
         card.dataset.prepTime = index < 4 ? "20 min" : index < 27 ? "19 min" : "1 h";
         card.dataset.cookTime = "0 min";
       });
@@ -106,6 +107,25 @@ test("the catalog combines duration, letter, and pagination filters", async ({ p
   await duration.selectOption("");
   await page.getByRole("button", { name: "A", exact: true }).click();
   await expect(status).toHaveText(`${total} recettes trouvées`);
+});
+
+test("the catalog includes required waiting time and excludes unknown totals from duration bands", async ({ page }) => {
+  await page.goto("/");
+  const duration = page.locator("[data-catalog-duration]");
+  const carpaccio = page.getByRole("link", { name: "Carpaccio de radis noir" });
+  await page.getByRole("button", { name: "C", exact: true }).click();
+  await duration.selectOption("under20");
+  await expect(carpaccio).toBeHidden();
+  await duration.selectOption("over40");
+  await expect(carpaccio).toBeVisible();
+  await expect(page.locator("[data-recipe-card]").filter({ has: carpaccio })).toContainText("Total 1 h 15 min");
+
+  await page.getByRole("button", { name: "F", exact: true }).click();
+  const beans = page.getByRole("link", { name: "Fagots de Haricots verts au lard" });
+  await duration.selectOption("20to40");
+  await expect(beans).toBeHidden();
+  await duration.selectOption("");
+  await expect(beans).toBeVisible();
 });
 
 test("the search page shows every matching recipe", async ({ page }) => {
