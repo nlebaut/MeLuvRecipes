@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("search suggestions support keyboard selection and dismissal", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
 
   const input = page.getByLabel("Chercher une recette");
   const results = page.locator("[data-search-results]");

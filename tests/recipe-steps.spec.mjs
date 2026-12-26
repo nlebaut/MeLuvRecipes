@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("timer ranges remain fixed when portions change", async ({ page }) => {
-  await page.goto("/recipes/cake-moelleux-d-automne-aux-amandes-et-au-potimarron/");
+  await page.goto("./recipes/cake-moelleux-d-automne-aux-amandes-et-au-potimarron/");
   const step = page.locator("[data-step-card]").filter({ hasText: "Enfourner" });
   await expect(step.locator(".step-copy")).toContainText("35–40 minutes");
   await expect(step.locator(".step-timer-chip")).toHaveText("35–40 minutes");
@@ -14,7 +14,7 @@ test("timer ranges remain fixed when portions change", async ({ page }) => {
 });
 
 test("both ends of ranges in plain step text scale together", async ({ page }) => {
-  await page.goto("/recipes/tian-de-pommes-de-terre-et-de-courgettes-au-thym/");
+  await page.goto("./recipes/tian-de-pommes-de-terre-et-de-courgettes-au-thym/");
   const portions = page.getByRole("spinbutton", { name: "Portions" });
   const steps = page.locator("#preparation");
   await portions.fill("2");
@@ -23,13 +23,13 @@ test("both ends of ranges in plain step text scale together", async ({ page }) =
   await portions.fill("4");
   await expect(steps).toContainText("3 à 4 càs");
 
-  await page.goto("/recipes/feuilletes-a-la-confiture-d-oignons-au-chevre-au-au-thym/");
+  await page.goto("./recipes/feuilletes-a-la-confiture-d-oignons-au-chevre-au-au-thym/");
   await portions.fill("8");
   await expect(steps).toContainText("90-100g");
 });
 
 test("per-person instructions stay fixed when the ingredient list scales", async ({ page }) => {
-  await page.goto("/recipes/piadina-facon-tarte-aux-tomates/");
+  await page.goto("./recipes/piadina-facon-tarte-aux-tomates/");
   await page.getByRole("spinbutton", { name: "Portions" }).fill("2");
   await expect(page.locator("#ingredients")).toContainText("boule de mozzarella (1)");
   await expect(page.locator("#preparation")).toContainText("1/2 boule de mozzarella déchirée par personne");
@@ -37,7 +37,7 @@ test("per-person instructions stay fixed when the ingredient list scales", async
 });
 
 test("recipe steps support keyboard navigation after activation", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   await page.locator("[data-recipe-card] a").first().click();
 
   const steps = page.locator("[data-step-card]");
@@ -54,7 +54,7 @@ test("recipe steps support keyboard navigation after activation", async ({ page 
 });
 
 test("recipe ingredients scale with the selected number of portions", async ({ page }) => {
-  await page.goto("/recipes/saumon-poele-aux-asperges/");
+  await page.goto("./recipes/saumon-poele-aux-asperges/");
 
   const input = page.getByRole("spinbutton", { name: "Portions" });
   const ingredients = page.locator("#ingredients [data-ingredient-quantity]");
@@ -81,13 +81,13 @@ test("recipe ingredients scale with the selected number of portions", async ({ p
 });
 
 test("recipes without a numeric serving count do not show the portions control", async ({ page }) => {
-  await page.goto("/recipes/lasagnes-de-pommes-de-terre-garniture-bechamel-poireaux-champignons-et-comte/");
+  await page.goto("./recipes/lasagnes-de-pommes-de-terre-garniture-bechamel-poireaux-champignons-et-comte/");
 
   await expect(page.getByRole("spinbutton", { name: "Portions" })).toHaveCount(0);
 });
 
 test("fraction quantities scale in the ingredient list and steps", async ({ page }) => {
-  await page.goto("/recipes/salade-de-courgettes-aux-lardons-et-oignons-nouveaux/");
+  await page.goto("./recipes/salade-de-courgettes-aux-lardons-et-oignons-nouveaux/");
   await page.getByRole("spinbutton", { name: "Portions" }).fill("6");
 
   await expect(page.locator("#ingredients li").filter({ hasText: "oignons nouveaux" })).toContainText("(1 botte)");
@@ -95,21 +95,21 @@ test("fraction quantities scale in the ingredient list and steps", async ({ page
 });
 
 test("serving ranges become a single count when edited", async ({ page }) => {
-  await page.goto("/recipes/one-pot-riz-saute-aux-champignons-navets-et-tofu-fume/");
+  await page.goto("./recipes/one-pot-riz-saute-aux-champignons-navets-et-tofu-fume/");
   await page.getByRole("spinbutton", { name: "Portions" }).fill("4");
   await expect(page.locator("[data-servings-display]")).toHaveText("4 portions");
 
-  await page.goto("/recipes/salade-de-chou-rave-et-radis-au-riz-et-au-fromage-de-chevre/");
+  await page.goto("./recipes/salade-de-chou-rave-et-radis-au-riz-et-au-fromage-de-chevre/");
   await page.getByRole("spinbutton", { name: "Portions" }).fill("4");
   await expect(page.locator("[data-servings-display]")).toHaveText("4 personnes");
 
-  await page.goto("/recipes/pickles-de-betteraves-rouges/");
+  await page.goto("./recipes/pickles-de-betteraves-rouges/");
   await page.getByRole("spinbutton", { name: "Portions" }).fill("2");
   await expect(page.locator("[data-servings-display]")).toHaveText("2 bocaux de 50cl");
 });
 
 test("amounts written in steps scale without duplicating ingredient quantities", async ({ page }) => {
-  await page.goto("/recipes/tarte-phyllo-courgettes-ricotta-pesto-parmesan-et-miel/");
+  await page.goto("./recipes/tarte-phyllo-courgettes-ricotta-pesto-parmesan-et-miel/");
 
   const firstStep = page.locator(".step-copy").first();
   await expect(firstStep).toHaveText(/Lavez 3 courgettes/);
@@ -124,7 +124,7 @@ test("amounts written in steps scale without duplicating ingredient quantities",
 });
 
 test("written ranges with à scale in newly added recipes", async ({ page }) => {
-  await page.goto("/recipes/pommes-de-terre-dorees-au-celeri-branche/");
+  await page.goto("./recipes/pommes-de-terre-dorees-au-celeri-branche/");
 
   const step = page.locator(".step-copy").first();
   await expect(step).toContainText("4 à 6 pommes de terre moyennes");

@@ -66,13 +66,14 @@ Le dépôt est donc construit ainsi :
 
 1. Les recettes `.cook` sont validées avec CookCLI pendant la CI.
 2. Un build génère des fichiers JSON par recette pour Hugo ainsi que des pages statiques.
-3. GitHub Pages publie l'artefact généré, qui contient une page HTML par recette.
+3. Playwright teste les fichiers de `dist/` sous le chemin `/MeLuvRecipes/` avec Chromium et Firefox.
+4. Après le succès des tests, GitHub Pages publie ces mêmes fichiers lors d’un push sur `main` ou d’un lancement manuel du workflow.
 
 Si vous voulez que **chaque nouveau fichier `.cook` poussé sur `main`** soit automatiquement pris en compte par le site, configurez GitHub Pages avec :
 
 - `Source: GitHub Actions`
 
-Le workflow du dépôt installe CookCLI et Hugo, rebâtit le site dans `dist/` à chaque push sur `main`, puis publie le résultat sur GitHub Pages.
+Les pull requests exécutent aussi la validation, la génération et les tests. Elles ne publient aucun fichier et n’interrompent pas les déploiements en cours.
 
 ## Développement local
 
@@ -82,7 +83,7 @@ Pour regénérer le site statique localement :
 node scripts/build-site.mjs
 ```
 
-Pour le tester localement, servez-le par HTTP puis ouvrez `http://127.0.0.1:1313` :
+Pour prévisualiser le site pendant le développement, lancez le serveur Hugo puis ouvrez `http://127.0.0.1:1313` :
 
 ```bash
 hugo server --source hugo
@@ -104,13 +105,17 @@ Prérequis locaux :
 brew install hugo
 ```
 
-Les tests navigateur s’exécutent après la génération du site :
+Pour reproduire les contrôles de la CI avec Node.js, CookCLI et Hugo installés, exécutez les commandes suivantes à la racine du dépôt.
 
 ```bash
-npm install
-npx playwright install chromium
+npm ci
+npx playwright install chromium firefox
+cook doctor validate --base-path recipes
+node scripts/build-site.mjs dist
 npm test
 ```
+
+Playwright démarre son propre serveur sur `http://127.0.0.1:4173/MeLuvRecipes/`. Relancez la génération avant les tests après chaque modification des recettes ou du site.
 
 Pour lancer l'interface web embarquée de CookCLI sur votre machine :
 

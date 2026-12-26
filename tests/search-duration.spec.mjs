@@ -9,7 +9,7 @@ test("search distinguishes explicit totals, zero cooking time and unknown durati
     { title: "Test rest", metadata: { time: "1 h 15 min" } },
   ];
   await page.route("**/search.json", (route) => route.fulfill({ json: { recipes } }));
-  await page.goto("/");
+  await page.goto("./");
   await page.getByLabel("Chercher une recette").fill("Test");
   const results = page.locator("[data-search-results]");
   const select = results.getByLabel("Durée totale");
@@ -33,7 +33,7 @@ test("full results account for roasting and marinating while keeping no-cook rec
     ["wrap apéro froid", "under20"],
   ]) {
     for (const duration of ["over40", "under20"]) {
-      await page.goto(`/recherche/?q=${encodeURIComponent(query)}&duree=${duration}`);
+      await page.goto(`./recherche/?q=${encodeURIComponent(query)}&duree=${duration}`);
       const results = page.locator("[data-search-page-results]");
       if (duration === expected) {
         await expect(results.locator(".search-hit-title").first()).toContainText(query, { ignoreCase: true });
@@ -52,7 +52,7 @@ test("search filters preparation plus cooking time at 20 and 40 minutes", async 
     metadata: { prepTime, cookTime },
   }));
   await page.route("**/search.json", (route) => route.fulfill({ json: { recipes } }));
-  await page.goto("/");
+  await page.goto("./");
   await expect(page.locator('script[src*="js/search.js"]')).toHaveAttribute("src", /search\.js\?v=[a-f0-9]{64}$/);
   await page.getByLabel("Chercher une recette").fill("Test");
 

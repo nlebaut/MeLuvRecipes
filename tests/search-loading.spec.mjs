@@ -8,7 +8,7 @@ test("the search index loads when the search field is focused", async ({ page })
     }
   });
 
-  await page.goto("/");
+  await page.goto("./");
   expect(searchIndexRequests).toBe(0);
 
   const searchRequest = page.waitForRequest("**/search.json");

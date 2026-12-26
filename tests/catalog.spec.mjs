@@ -8,7 +8,7 @@ const firstLetter = (title) => title
   .charAt(0);
 
 test("the search input has combobox semantics", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
 
   const search = page.getByLabel("Chercher une recette");
   await expect(search).toHaveAttribute("role", "combobox");
@@ -21,7 +21,7 @@ test("the A filter shows matching recipes and toggles off", async ({ page }) => 
   const errors = [];
   page.on("pageerror", (error) => errors.push(error));
 
-  await page.goto("/");
+  await page.goto("./");
 
   const cards = page.locator("[data-recipe-card]");
   const total = await cards.count();
@@ -45,7 +45,7 @@ test("the A filter shows matching recipes and toggles off", async ({ page }) => 
 });
 
 test("the catalog paginates recipes by 20", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
 
   const cards = page.locator("[data-recipe-card]");
   const nextButton = page.getByRole("button", { name: "Suivantes" });
@@ -83,7 +83,7 @@ test("the catalog combines duration, letter, and pagination filters", async ({ p
       ${await response.text()}
     ` });
   });
-  await page.goto("/");
+  await page.goto("./");
 
   const total = await page.locator("[data-recipe-card]").count();
   const duration = page.locator("[data-catalog-duration]");
@@ -110,7 +110,7 @@ test("the catalog combines duration, letter, and pagination filters", async ({ p
 });
 
 test("the catalog includes required waiting time and excludes unknown totals from duration bands", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("./");
   const duration = page.locator("[data-catalog-duration]");
   const carpaccio = page.getByRole("link", { name: "Carpaccio de radis noir" });
   await page.getByRole("button", { name: "C", exact: true }).click();
@@ -132,7 +132,7 @@ test("the search page shows every matching recipe", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error));
 
-  await page.goto("/");
+  await page.goto("./");
   const input = page.getByLabel("Chercher une recette");
   await expect(page.locator("[data-search-results]")).toBeHidden();
   await input.fill("a");
@@ -152,13 +152,13 @@ test("the search page shows every matching recipe", async ({ page }) => {
 });
 
 test("the search page handles no result", async ({ page }) => {
-  await page.goto("/recherche/?q=zzzz-not-found");
+  await page.goto("./recherche/?q=zzzz-not-found");
 
   await expect(page.locator("[data-search-page-results]")).toContainText("Aucune recette ne correspond à cette recherche.");
 });
 
 test("the search index keeps only displayed recipe metadata", async ({ request }) => {
-  const response = await request.get("/search.json");
+  const response = await request.get("./search.json");
   const { recipes } = await response.json();
 
   expect(response.ok()).toBe(true);

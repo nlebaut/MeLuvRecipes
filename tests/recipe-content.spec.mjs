@@ -37,7 +37,7 @@ test("recipe content has no orphan placeholders, malformed quantities or text-on
 });
 
 test("the tian checklist includes potatoes and scales the oil range with the instructions", async ({ page }) => {
-  await page.goto("/recipes/tian-de-pommes-de-terre-et-de-courgettes-au-thym/");
+  await page.goto("./recipes/tian-de-pommes-de-terre-et-de-courgettes-au-thym/");
   const ingredients = page.locator("#ingredients");
   const potatoes = ingredients.getByRole("checkbox", { name: "pommes de terre", exact: true });
   await potatoes.check();
@@ -68,7 +68,7 @@ for (const [slug, count, ingredient, instruction = ingredient] of [
   ["salade-de-mache-aux-pommes-radis-green-meat-et-noisettes", 2, "pommes (4)", "4 pommes rincées"],
 ]) {
   test(`portion control scales the checklist and instructions for ${slug}`, async ({ page }) => {
-    await page.goto(`/recipes/${slug}/`);
+    await page.goto(`./recipes/${slug}/`);
     const portions = page.getByRole("spinbutton", { name: "Portions" });
     await expect(portions).toHaveValue(String(count));
     await portions.fill(String(count * 2));
