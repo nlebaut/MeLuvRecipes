@@ -128,7 +128,7 @@ if (root) {
   let recipes;
   let loading = false;
   let activeIndex = -1;
-  let duration = new URLSearchParams(window.location.search).get("duree") ?? "";
+  let duration = searchPage ? new URLSearchParams(window.location.search).get("duree") ?? "" : "";
 
   results.id = "site-search-results";
   results.setAttribute("role", "listbox");

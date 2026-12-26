@@ -434,7 +434,7 @@ summary:focus-visible {
   gap: 1rem;
 }
 
-.catalog-pagination {
+.catalog-pagination:not([hidden]) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -445,6 +445,10 @@ summary:focus-visible {
 .catalog-pagination .button-link:disabled {
   cursor: not-allowed;
   opacity: 0.5;
+}
+
+.catalog-pagination button {
+  scroll-margin: 0.5rem;
 }
 
 .catalog-page {
@@ -756,6 +760,7 @@ summary:focus-visible {
 
   .hero-row,
   .section-heading,
+  .catalog-pagination:not([hidden]),
   .recipe-row,
   .recipe-header-grid,
   .recipe-layout {

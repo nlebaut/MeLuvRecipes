@@ -23,7 +23,42 @@ if (page) {
     .replace(/^[^A-Z]+/, "")
     .charAt(0);
 
-  const applyFilter = () => {
+  const updateUrl = (replace) => {
+    const url = new URL(window.location.href);
+    const params = url.searchParams;
+    for (const [name, value] of [
+      ["lettre", activeLetter],
+      ["duree", durationFilter.value],
+      ["page", currentPage > 1 ? currentPage : ""],
+    ]) {
+      if (value) params.set(name, value);
+      else params.delete(name);
+    }
+
+    if (url.href === window.location.href) return;
+    if (replace) history.replaceState(history.state, "", url);
+    else history.pushState(null, "", url);
+  };
+
+  const goToPage = (number) => {
+    currentPage = number;
+    applyFilter();
+  };
+
+  // Keep the same buttons so keyboard focus survives a page change.
+  const pageButtons = Array.from({ length: Math.ceil(cards.length / pageSize) }, (_, index) => {
+    const number = index + 1;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "catalog-page-button";
+    button.textContent = number;
+    button.setAttribute("aria-label", `Aller à la page ${number}`);
+    button.addEventListener("click", () => goToPage(number));
+    return button;
+  });
+  pageNumber.append(...pageButtons);
+
+  const applyFilter = ({ replace = false } = {}) => {
     const visibleCards = cards.filter((card) => {
       return (!activeLetter || firstLetter(card.dataset.title || "") === activeLetter)
         && matchesDuration(card.dataset, durationFilter.value);
@@ -44,49 +79,51 @@ if (page) {
     const count = visibleCards.length;
     status.textContent = `${count} recette${count > 1 ? "s" : ""} trouvée${count > 1 ? "s" : ""}`;
     emptyState.hidden = count !== 0;
+    const focused = pagination.querySelector(":focus");
     pagination.hidden = count === 0;
     previousButton.disabled = currentPage === 1;
-    nextButton.disabled = currentPage === pageCount;
-    pageNumber.replaceChildren(...Array.from({ length: pageCount }, (_, index) => {
-      const pageButton = document.createElement("button");
+    nextButton.disabled = currentPage >= pageCount;
+    pageButtons.forEach((button, index) => {
       const number = index + 1;
-      pageButton.className = "catalog-page-button";
-      pageButton.textContent = number;
-      pageButton.setAttribute("aria-label", `Aller à la page ${number}`);
+      button.hidden = number > pageCount;
       if (number === currentPage) {
-        pageButton.setAttribute("aria-current", "page");
+        button.setAttribute("aria-current", "page");
+      } else {
+        button.removeAttribute("aria-current");
       }
-      pageButton.addEventListener("click", () => {
-        currentPage = number;
-        applyFilter();
-      });
-      return pageButton;
-    }));
+    });
+    if (focused && (pagination.hidden || focused.disabled || focused.hidden)) {
+      const target = pagination.hidden ? durationFilter : pageButtons[currentPage - 1];
+      target.focus();
+    } else if (focused?.matches(":focus-visible")) {
+      // A taller list can push the focused control below the viewport.
+      focused.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }
+    updateUrl(replace);
+  };
+
+  const restoreCatalog = () => {
+    const params = new URLSearchParams(window.location.search);
+    const letter = params.get("lettre")?.toUpperCase();
+    activeLetter = letterButtons.some((button) => button.dataset.alphabetLetter === letter) ? letter : "";
+    durationFilter.value = params.get("duree") ?? "";
+    if (durationFilter.selectedIndex === -1) durationFilter.value = "";
+    const number = params.get("page");
+    currentPage = /^[1-9]\d*$/.test(number) ? Number(number) : 1;
+    applyFilter({ replace: true });
   };
 
   letterButtons.forEach((button) => {
     button.addEventListener("click", () => {
       const letter = button.dataset.alphabetLetter;
       activeLetter = activeLetter === letter ? "" : letter;
-      currentPage = 1;
-      applyFilter();
+      goToPage(1);
     });
   });
 
-  durationFilter.addEventListener("change", () => {
-    currentPage = 1;
-    applyFilter();
-  });
-
-  previousButton.addEventListener("click", () => {
-    currentPage -= 1;
-    applyFilter();
-  });
-
-  nextButton.addEventListener("click", () => {
-    currentPage += 1;
-    applyFilter();
-  });
-
-  applyFilter();
+  durationFilter.addEventListener("change", () => goToPage(1));
+  previousButton.addEventListener("click", () => goToPage(currentPage - 1));
+  nextButton.addEventListener("click", () => goToPage(currentPage + 1));
+  window.addEventListener("popstate", restoreCatalog);
+  restoreCatalog();
 }

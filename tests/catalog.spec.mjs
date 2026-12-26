@@ -69,7 +69,7 @@ test("the catalog paginates recipes by 20", async ({ page }) => {
   await expect(cards.filter({ visible: true })).toHaveCount(20);
 });
 
-test("the catalog combines duration, letter, and pagination filters", async ({ page }) => {
+const mockCatalog = async (page) => {
   await page.route("**/js/catalog.js*", async (route) => {
     const response = await route.fetch();
     await route.fulfill({ response, body: `
@@ -83,6 +83,10 @@ test("the catalog combines duration, letter, and pagination filters", async ({ p
       ${await response.text()}
     ` });
   });
+};
+
+test("the catalog combines duration, letter, and pagination filters", async ({ page, baseURL }) => {
+  await mockCatalog(page);
   await page.goto("./");
 
   const total = await page.locator("[data-recipe-card]").count();
@@ -99,6 +103,8 @@ test("the catalog combines duration, letter, and pagination filters", async ({ p
   await page.getByRole("button", { name: "A", exact: true }).click();
   await expect(status).toHaveText("0 recette trouvée");
   await expect(page.locator("[data-catalog-empty]")).toBeVisible();
+  await expect(page.locator("[data-catalog-pagination]")).toBeHidden();
+  expect(new URL(page.url()).searchParams.has("page")).toBe(false);
 
   await duration.selectOption("20to40");
   await expect(status).toHaveText("4 recettes trouvées");
@@ -107,7 +113,95 @@ test("the catalog combines duration, letter, and pagination filters", async ({ p
   await duration.selectOption("");
   await page.getByRole("button", { name: "A", exact: true }).click();
   await expect(status).toHaveText(`${total} recettes trouvées`);
+  await expect(page).toHaveURL(baseURL);
 });
+
+test("a shared catalog link restores filters and page after opening a recipe", async ({ page, baseURL }) => {
+  await mockCatalog(page);
+  await page.goto("./?source=test#main-content");
+  await page.getByRole("button", { name: "B", exact: true }).click();
+  await page.locator("[data-catalog-duration]").selectOption("under20");
+  await page.getByRole("button", { name: "Suivantes" }).click();
+  const link = new URL("?source=test&lettre=B&duree=under20&page=2#main-content", baseURL);
+  await expect(page).toHaveURL(link.href);
+  const recipes = page.locator("[data-recipe-card]:visible a");
+  await expect(recipes).toHaveCount(3);
+  const titles = await recipes.allTextContents();
+
+  const checkCatalog = async () => {
+    await expect(page).toHaveURL(link.href);
+    await expect(page.getByRole("button", { name: "B", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.locator("[data-catalog-duration]")).toHaveValue("under20");
+    await expect(page.locator('[aria-current="page"]')).toHaveText("2");
+    await expect(recipes).toHaveText(titles);
+  };
+
+  await page.goBack();
+  await expect(page.locator('[aria-current="page"]')).toHaveText("1");
+  await page.goBack();
+  await expect(page.locator("[data-catalog-duration]")).toHaveValue("");
+  await page.goForward();
+  await expect(page.locator("[data-catalog-duration]")).toHaveValue("under20");
+  await page.goForward();
+  await checkCatalog();
+
+  await page.goto("about:blank");
+  await page.goto(link.href);
+  await checkCatalog();
+  await recipes.first().click();
+  await expect(page.locator("[data-recipe-page]")).toBeVisible();
+  await page.goBack();
+  await checkCatalog();
+});
+
+test("the recipes index normalizes invalid filters and clamps the page to the filtered results", async ({ page, baseURL }) => {
+  await mockCatalog(page);
+  await page.goto("./recipes/?lettre=bad&duree=unknown&page=2.5");
+  await expect(page).toHaveURL(new URL("recipes/", baseURL).href);
+  await expect(page.locator("[data-catalog-duration]")).toHaveValue("");
+  await expect(page.locator('[aria-current="page"]')).toHaveText("1");
+
+  await page.goto("./recipes/?duree=under20&page=999");
+  await expect(page).toHaveURL(new URL("recipes/?duree=under20&page=2", baseURL).href);
+  await expect(page.locator("[data-recipe-card]:visible")).toHaveCount(3);
+  await page.getByLabel("Chercher une recette").fill("pizza");
+  await expect(page.locator("[data-search-results] select")).toHaveValue("");
+});
+
+for (const width of [375, 1280]) {
+  test(`keyboard pagination keeps focus at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("./");
+    const pagination = page.getByRole("navigation", { name: "Pagination des recettes" });
+    const numbers = pagination.getByRole("button", { name: /Aller à la page/ });
+    const second = numbers.nth(1);
+    await numbers.first().focus();
+    await page.keyboard.press("Tab");
+    await expect(second).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expect(second).toHaveAttribute("aria-current", "page");
+    await expect(second).toBeFocused();
+    await expect(second).toBeInViewport();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Space");
+    await expect(numbers.nth(2)).toHaveAttribute("aria-current", "page");
+    await expect(numbers.nth(2)).toBeFocused();
+
+    const previous = pagination.getByRole("button", { name: "Précédentes" });
+    await previous.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(numbers.first()).toBeFocused();
+    await numbers.nth(-2).press("Enter");
+    await pagination.getByRole("button", { name: "Suivantes" }).press("Enter");
+    await expect(numbers.last()).toBeFocused();
+    await expect(numbers.last()).toBeInViewport({ ratio: 1 });
+    await previous.press("Enter");
+    await expect(previous).toBeFocused();
+    await expect(previous).toBeInViewport({ ratio: 1 });
+    expect(await pagination.evaluate((nav) => nav.scrollWidth <= nav.clientWidth)).toBe(true);
+  });
+}
 
 test("the catalog includes required waiting time and excludes unknown totals from duration bands", async ({ page }) => {
   await page.goto("./");
